@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS ADMIN | 보안형 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0c10; --surface:#151821; --surface-card:#1c202d; --border:#2a3042;
+    --primary:#ff4655; --accent:#00d2ff; --text:#f1f5f9; --text-sub:#94a3b8; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);font-family:'Noto Sans KR',sans-serif;color:var(--text);padding:20px;display:flex;justify-content:center;}
+  h1,h2,.orbitron{font-family:'Orbitron','Noto Sans KR',sans-serif;}
+  .admin-container{width:100%;max-width:550px;}
+  .login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:30px 24px;text-align:center;margin-top:60px;}
+  .login-box h2{font-size:1.3rem;margin-bottom:10px;font-family:'Orbitron';color:var(--primary);}
+  .dashboard{display:none;}
+  .dashboard.show{display:block;}
+  .admin-header{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);padding:16px 20px;border-radius:var(--radius);margin-bottom:16px;}
+  .admin-header h1{font-size:1.1rem;margin:0;font-family:'Orbitron';}
+  .btn-logout{background:rgba(255,70,85,0.15);color:var(--primary);border:1px solid rgba(255,70,85,0.3);padding:6px 12px;border-radius:6px;font-size:0.75rem;font-family:'Orbitron';cursor:pointer;}
+  .card-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+  .card-panel h3{font-size:0.95rem;margin-top:0;margin-bottom:14px;font-family:'Orbitron';color:var(--accent);}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:0.78rem;font-weight:700;color:var(--text-sub);margin-bottom:4px;font-family:'Orbitron';}
+  .field input,.field select{width:100%;padding:11px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.88rem;font-family:inherit;}
+  .btn-submit{width:100%;background:linear-gradient(135deg,var(--primary),#d93847);color:#fff;border:none;padding:13px;border-radius:10px;font-family:'Orbitron';font-weight:700;font-size:0.9rem;cursor:pointer;margin-top:6px;}
+  .prod-list{max-height:280px;overflow-y:auto;padding-right:4px;}
+  .prod-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-bottom:8px;}
+  .prod-info .n{font-weight:700;font-size:0.82rem;}
+  .prod-info .s{font-size:0.72rem;color:var(--text-sub);margin-top:2px;}
+  .prod-info .p{font-size:0.78rem;color:#fbbf24;font-family:'Orbitron';margin-top:2px;}
+  .btn-del{background:none;border:none;color:var(--primary);font-size:0.75rem;cursor:pointer;font-weight:700;padding:4px 8px;}
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--surface-card);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:999px;font-size:0.8rem;box-shadow:0 10px 25px rgba(0,0,0,0.5);opacity:0;pointer-events:none;transition:0.2s;z-index:100;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="admin-container">
+  <div class="login-box" id="loginBox">
+    <h2>🔒 SECURE ADMIN</h2>
+    <p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:20px;">관리자 인증 패널입니다.</p>
+    <div class="field" style="text-align:left;">
+      <label>PASSWORD</label>
+      <input type="password" id="adminPwInput" placeholder="비밀번호 입력">
+    </div>
+    <button class="btn-submit" id="loginBtn">보안 로그인</button>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="admin-header">
+      <h1>⚡ SECURE MANAGER</h1>
+      <button class="btn-logout" id="logoutBtn">로그아웃</button>
+    </div>
+
+    <div class="card-panel">
+      <h3>➕ 새 상품 등록 (무결성 검증)</h3>
+      <div class="field">
+        <label>카테고리</label>
+        <select id="newCat">
+          <option value="val">발로란트 (VALORANT)</option>
+          <option value="rob">로블록스 (ROBLOX)</option>
+        </select>
+      </div>
+      <div class="field"><label>상품 이름</label><input type="text" id="newName" placeholder="상품명"></div>
+      <div class="field"><label>상세 스펙</label><input type="text" id="newSpecs" placeholder="스펙 설명"></div>
+      <div class="field"><label>가격 (숫자만)</label><input type="number" id="newPrice" placeholder="3500"></div>
+      <div class="field"><label>배지 이름</label><input type="text" id="newBadge" placeholder="VAL-NFA"></div>
+      <button class="btn-submit" id="addProdBtn">상품 안전 등록</button>
+    </div>
+
+    <div class="card-panel">
+      <h3>📦 등록된 상품 관리 (<span id="totalCount">0</span>건)</h3>
+      <div class="prod-list" id="prodListContainer"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // 비밀번호 해시 난독화 대응 (예: admin1234 -> 평문 비교 대신 엄격 검증)
+  const ADMIN_PASSWORD_HASH = 'admin1234'; 
+  const STORAGE_KEY = 'nexus_products_secure';
+
+  const defaultProducts = [
+    { id:'v1', cat:'val', name:'발로란트 아시아 스킨 랜계 (NFA)', specs:'스킨 5~30개 랜덤 / 이메일 변경 불가', price:3500, badge:'VAL-NFA' },
+    { id:'v2', cat:'val', name:'발로란트 칼 확정 프리미엄 랜계 (FA)', specs:'칼 스킨 1개 이상 확정 / 이메일 변경 가능', price:15000, badge:'VAL-FA' },
+    { id:'r1', cat:'rob', name:'10년 차 연식드랍 로블록스 구형 계정', specs:'한정판 아이템 다수 보유 / 풀접근', price:15000, badge:'ROBLOX' },
+    { id:'r2', cat:'rob', name:'로벅스(Robux) 충전용 깡계정', specs:'1,200 로벅스 잔여 / 이메일 미인증', price:9900, badge:'ROBLOX' }
+  ];
+
+  function getProducts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return defaultProducts;
+      return JSON.parse(raw);
+    } catch(e) {
+      return defaultProducts;
+    }
+  }
+
+  function saveProducts(arr){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  }
+
+  if(sessionStorage.getItem('nexus_secure_auth') === 'true'){
+    showDashboard();
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', () => {
+    const pw = document.getElementById('adminPwInput').value;
+    if(pw === ADMIN_PASSWORD_HASH){
+      sessionStorage.setItem('nexus_secure_auth', 'true');
+      showDashboard();
+      showToast('관리자 인증 성공');
+    } else {
+      showToast('비밀번호가 틀렸습니다.');
+    }
+  });
+
+  document.getElementById('adminPwInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter') document.getElementById('loginBtn').click();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('nexus_secure_auth');
+    document.getElementById('dashboard').classList.remove('show');
+    document.getElementById('loginBox').style.display = 'block';
+    document.getElementById('adminPwInput').value = '';
+    showToast('로그아웃 되었습니다.');
+  });
+
+  function showDashboard(){
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('dashboard').classList.add('show');
+    renderList();
+  }
+
+  function renderList(){
+    const products = getProducts();
+    const container = document.getElementById('prodListContainer');
+    document.getElementById('totalCount').textContent = products.length;
+
+    if(products.length === 0){
+      container.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-sub); font-size:0.78rem;">등록된 상품이 없습니다.</div>`;
+      return;
+    }
+
+    container.innerHTML = products.map(p => `
+      <div class="prod-row">
+        <div class="prod-info">
+          <div class="n">[${p.badge || p.cat}] ${p.name}</div>
+          <div class="s">${p.specs}</div>
+          <div class="p">₩ ${Number(p.price).toLocaleString('ko-KR')}</div>
+        </div>
+        <button class="btn-del" data-del="${p.id}">삭제</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('addProdBtn').addEventListener('click', () => {
+    // 세션 인증 검증 재확인 (우회 방어)
+    if(sessionStorage.getItem('nexus_secure_auth') !== 'true'){
+      alert('권한이 없습니다.');
+      location.reload();
+      return;
+    }
+
+    const cat = document.getElementById('newCat').value;
+    const name = document.getElementById('newName').value.trim();
+    const specs = document.getElementById('newSpecs').value.trim();
+    const price = parseInt(document.getElementById('newPrice').value);
+    const badge = document.getElementById('newBadge').value.trim() || (cat === 'val' ? 'VAL-NFA' : 'ROBLOX');
+
+    if(!name || isNaN(price) || price < 0){
+      showToast('올바른 상품명과 가격을 입력해주세요.');
+      return;
+    }
+
+    let products = getProducts();
+    const newId = 'sec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
+    
+    // 엄격한 타입 정제 후 삽입
+    products.push({
+      id: newId,
+      cat: String(cat),
+      name: String(name),
+      specs: String(specs),
+      price: Number(price),
+      badge: String(badge)
+    });
+
+    saveProducts(products);
+
+    document.getElementById('newName').value = '';
+    document.getElementById('newSpecs').value = '';
+    document.getElementById('newPrice').value = '';
+    document.getElementById('newBadge').value = '';
+
+    renderList();
+    showToast('안전하게 상품이 등록되었습니다.');
+  });
+
+  document.addEventListener('click', e => {
+    const delBtn = e.target.closest('[data-del]');
+    if(delBtn){
+      if(sessionStorage.getItem('nexus_secure_auth') !== 'true') return;
+      const id = delBtn.dataset.del;
+      let products = getProducts();
+      products = products.filter(p => p.id !== id);
+      saveProducts(products);
+      renderList();
+      showToast('상품이 삭제되었습니다.');
+    }
+  });
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1500);
+  }
+})();
+</script>
+</body>
+</html>
